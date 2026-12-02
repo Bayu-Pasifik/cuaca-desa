@@ -66,7 +66,7 @@ Centang `[x]` setelah selesai. Kerjakan berurutan per fase. Dokumen terkait: `PR
 - [x] Layar kosong, loading (skeleton), dan error yang ramah
 - [x] Transisi halaman dan animasi angka suhu
 - [x] Ikon aplikasi dan splash screen
-- [ ] Cek aksesibilitas: kontras, ukuran teks besar, label ikon
+- [x] Cek aksesibilitas: kontras, ukuran teks besar, label ikon
 
 **Selesai jika:** aplikasi terasa utuh untuk pengguna baru.
 

@@ -22,9 +22,10 @@ const String _bgPhase = String.fromEnvironment('BG_PHASE');
 final WeatherKind? _debugKind = WeatherKind.values
     .cast<WeatherKind?>()
     .firstWhere((k) => k!.name == _bgKind, orElse: () => null);
-final DayPhase? _debugPhase = DayPhase.values
-    .cast<DayPhase?>()
-    .firstWhere((p) => p!.name == _bgPhase, orElse: () => null);
+final DayPhase? _debugPhase = DayPhase.values.cast<DayPhase?>().firstWhere(
+  (p) => p!.name == _bgPhase,
+  orElse: () => null,
+);
 
 const double _screenPadding = 16;
 const double _cardGap = 12;
@@ -251,6 +252,7 @@ class _Loaded extends ConsumerWidget {
 DateTime _dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
 double _max(double a, double b) => a > b ? a : b;
 double _min(double a, double b) => a < b ? a : b;
+
 /// Suhu dalam satuan pilihan; data BMKG selalu °C.
 String _deg(double celsius, bool fahrenheit) {
   final v = fahrenheit ? celsius * 9 / 5 + 32 : celsius;
@@ -311,7 +313,8 @@ class _Hero extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Semantics(
-            label: 'Suhu ${_deg(entry.temperature, fahrenheit)} '
+            label:
+                'Suhu ${_deg(entry.temperature, fahrenheit)} '
                 '${fahrenheit ? 'Fahrenheit' : 'Celsius'}',
             child: ExcludeSemantics(
               child: _AnimatedTemp(
@@ -408,7 +411,13 @@ class _HourlyCard extends StatelessWidget {
         children: [
           const _SectionTitle('Per 3 jam', Icons.schedule),
           SizedBox(
-            height: 124,
+            height:
+                124 +
+                80 *
+                    (MediaQuery.textScalerOf(context).scale(1) - 1).clamp(
+                      0.0,
+                      1.0,
+                    ),
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.only(right: 16),
@@ -419,11 +428,19 @@ class _HourlyCard extends StatelessWidget {
                 final hour = e.utcTime.add(offset).hour;
                 final night = phaseOf(hour) == DayPhase.night;
                 return SizedBox(
-                  width: 60,
+                  width:
+                      60 +
+                      32 *
+                          (MediaQuery.textScalerOf(context).scale(1) - 1).clamp(
+                            0.0,
+                            1.0,
+                          ),
                   child: Column(
                     children: [
                       Text(
-                        i == 0 ? 'Kini' : DateFormat('HH:mm').format(e.localTime),
+                        i == 0
+                            ? 'Kini'
+                            : DateFormat('HH:mm').format(e.localTime),
                         style: AppText.numberSecondary,
                       ),
                       const SizedBox(height: 8),
@@ -434,14 +451,16 @@ class _HourlyCard extends StatelessWidget {
                         semanticLabel: semanticLabel(e),
                       ),
                       const SizedBox(height: 8),
-                      Text(_deg(e.temperature, fahrenheit), style: AppText.number),
+                      Text(
+                        _deg(e.temperature, fahrenheit),
+                        style: AppText.number,
+                      ),
                       const SizedBox(height: 2),
                       Text(
-                        e.precipitation > 0
-                            ? '${_mm(e.precipitation)} mm'
-                            : '',
+                        e.precipitation > 0 ? '${_mm(e.precipitation)} mm' : '',
                         style: AppText.numberSecondary.copyWith(
-                          color: const Color(0xFF4FD1C5),
+                          color: Colors.white,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ],
@@ -491,7 +510,8 @@ class _DayRow {
       final b = _severity(kindOf(best));
       if (s > b ||
           (s == b &&
-              (e.localTime.hour - 12).abs() < (best.localTime.hour - 12).abs())) {
+              (e.localTime.hour - 12).abs() <
+                  (best.localTime.hour - 12).abs())) {
         best = e;
       }
     }
@@ -524,8 +544,7 @@ class _DailyCard extends StatelessWidget {
       byDate.putIfAbsent(_dateOnly(e.localTime), () => []).add(e);
     }
     final rows = [
-      for (final k in byDate.keys.toList()..sort())
-        _DayRow(k, byDate[k]!),
+      for (final k in byDate.keys.toList()..sort()) _DayRow(k, byDate[k]!),
     ].take(3).toList();
     return GlassCard(
       child: Column(
@@ -533,15 +552,17 @@ class _DailyCard extends StatelessWidget {
         children: [
           const _SectionTitle('Prakiraan 3 hari', Icons.calendar_month),
           for (var i = 0; i < rows.length; i++) ...[
-            if (i > 0)
-              const Divider(height: 1, color: Color(0x33FFFFFF)),
+            if (i > 0) const Divider(height: 1, color: Color(0x33FFFFFF)),
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 10),
               child: Row(
                 children: [
                   SizedBox(
                     width: 84,
-                    child: Text(_label(rows[i].date), style: AppText.bodyMedium),
+                    child: Text(
+                      _label(rows[i].date),
+                      style: AppText.bodyMedium,
+                    ),
                   ),
                   Icon(
                     iconFor(rows[i].summary, night: false),
@@ -677,15 +698,15 @@ class _Footer extends StatelessWidget {
   Widget build(BuildContext context) {
     final time = DateFormat('HH:mm').format(forecast.fetchedAt);
     final suffix = forecast.offline ? ' · offline' : '';
-    return Column(
-      children: [
-        const Text('Sumber data: BMKG', style: AppText.secondary),
-        const SizedBox(height: 2),
-        Text(
-          'Diperbarui pukul $time$suffix',
-          style: AppText.numberSecondary,
-        ),
-      ],
+    return GlassCard(
+      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 16),
+      child: Column(
+        children: [
+          const Text('Sumber data: BMKG', style: AppText.secondary),
+          const SizedBox(height: 2),
+          Text('Diperbarui pukul $time$suffix', style: AppText.numberSecondary),
+        ],
+      ),
     );
   }
 }
@@ -712,8 +733,7 @@ class _BobbingIconState extends State<_BobbingIcon>
     duration: const Duration(milliseconds: 2600),
   );
 
-  bool get _run =>
-      widget.enabled && !MediaQuery.disableAnimationsOf(context);
+  bool get _run => widget.enabled && !MediaQuery.disableAnimationsOf(context);
 
   @override
   void didChangeDependencies() {

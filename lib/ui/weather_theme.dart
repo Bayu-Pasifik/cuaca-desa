@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../data/model/weather_forecast.dart';
@@ -97,3 +99,64 @@ IconData iconFor(ForecastEntry e, {required bool night}) {
 
 /// Semantik ikon untuk pembaca layar.
 String semanticLabel(ForecastEntry e) => e.description;
+
+// ---- Kontras (WCAG) ------------------------------------------------------
+
+double _lin(int c) {
+  final s = c / 255;
+  return s <= 0.03928 ? s / 12.92 : math.pow((s + 0.055) / 1.055, 2.4).toDouble();
+}
+
+double luminance(Color c) =>
+    0.2126 * _lin((c.r * 255).round()) +
+    0.7152 * _lin((c.g * 255).round()) +
+    0.0722 * _lin((c.b * 255).round());
+
+double contrastRatio(Color a, Color b) {
+  final la = luminance(a);
+  final lb = luminance(b);
+  final hi = math.max(la, lb);
+  final lo = math.min(la, lb);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+/// Warna [fg] berlapis alpha [a] di atas [bg].
+Color over(Color fg, double a, Color bg) => Color.lerp(bg, fg, a)!;
+
+/// Teks sekunder: putih 85% (lihat AppText.secondaryColor).
+const secondaryAlpha = 0.85;
+
+/// Kartu kaca di latar terang memakai tint gelap agar teks putih terbaca.
+const lightCardTint = Color(0x33000000);
+const darkCardTint = Color(0x24FFFFFF);
+
+/// Warna latar kartu kaca di atas [bg] (alpha lapisan sudah dihitung).
+Color cardOver(Color bg, {required bool light}) {
+  final t = light ? lightCardTint : darkCardTint;
+  return over(Color(0xFF000000 | (t.toARGB32() & 0x00FFFFFF)), t.a, bg);
+}
+
+/// Alpha lapisan hitam minimum agar teks putih sekunder terbaca (>= [target])
+/// di atas latar polos maupun kartu kaca, pada seluruh gradien. Latar terang
+/// memakai kartu gelap, jadi scrim cukup untuk teks di luar kartu.
+double scrimAlphaFor(WeatherKind kind, DayPhase phase, {double target = 4.5}) {
+  const white = Color(0xFFFFFFFF);
+  const black = Color(0xFF000000);
+  final light = isLightBackground(kind, phase);
+  final stops = gradientFor(kind, phase);
+  for (var i = 0; i <= 80; i++) {
+    final a = i / 100;
+    var ok = true;
+    for (final s in stops) {
+      final bg = over(black, a, s);
+      final card = cardOver(bg, light: light);
+      if (contrastRatio(over(white, secondaryAlpha, bg), bg) < target ||
+          contrastRatio(over(white, secondaryAlpha, card), card) < target) {
+        ok = false;
+        break;
+      }
+    }
+    if (ok) return a;
+  }
+  return 0.8;
+}

@@ -37,6 +37,7 @@ class _Settings implements SettingsStore {
 }
 
 void main() {
+  largeTextMain();
   testWidgets('ForecastView menampilkan data', (tester) async {
     await initializeDateFormatting('id_ID');
     tester.view.physicalSize = const Size(1080, 2400);
@@ -137,5 +138,46 @@ void main() {
         .widgetList<CustomPaint>(find.byType(CustomPaint))
         .where((c) => c.painter is ScenePainter);
     expect(painters, isEmpty);
+  });
+}
+
+void largeTextMain() {
+  testWidgets('teks 2.0x tanpa overflow', (tester) async {
+    await initializeDateFormatting('id_ID');
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 2.75;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          bmkgApiProvider.overrideWithValue(_Api()),
+          forecastCacheProvider.overrideWithValue(_Cache()),
+          settingsStoreProvider
+              .overrideWithValue(_Settings(const AppSettings(powerSave: true))),
+        ],
+        child: MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: const TextScaler.linear(2.0)),
+            child: child!,
+          ),
+          home: const Scaffold(
+            body: ForecastView(
+              region: Region(
+                adm4: '32.73.01.1001',
+                name: 'Sukarasa',
+                kecamatan: 'Sukasari',
+                kabkota: 'Kota Bandung',
+                provinsi: 'Jawa Barat',
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 2));
+    expect(find.text('Sukarasa'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

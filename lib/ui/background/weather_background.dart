@@ -1,6 +1,7 @@
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../glass_card.dart';
 import '../weather_theme.dart';
 import 'scene_painter.dart';
 
@@ -74,6 +75,7 @@ class _WeatherBackgroundState extends State<WeatherBackground>
     final spec = widget.spec;
     final colors = gradientFor(spec.kind, spec.phase);
     final light = isLightBackground(spec.kind, spec.phase);
+    final scrim = scrimAlphaFor(spec.kind, spec.phase);
     return AnimatedContainer(
       duration: const Duration(milliseconds: 1000),
       curve: Curves.easeInOut,
@@ -99,8 +101,8 @@ class _WeatherBackgroundState extends State<WeatherBackground>
           // Lapisan gelap tipis di latar terang agar kontras teks >= 4.5:1.
           AnimatedContainer(
             duration: const Duration(milliseconds: 1000),
-            color: light ? const Color(0x1F000000) : const Color(0x00000000),
-            child: widget.child,
+            color: Color.fromRGBO(0, 0, 0, scrim),
+            child: LightSurface(light: light, child: widget.child),
           ),
         ],
       ),

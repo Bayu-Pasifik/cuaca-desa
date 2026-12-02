@@ -5,7 +5,7 @@ class AppText {
   AppText._();
 
   static const _white = Color(0xFFFFFFFF);
-  static const secondaryColor = Color(0xB8FFFFFF); // putih 72%
+  static const secondaryColor = Color(0xD9FFFFFF); // putih 85% (kontras >= 4.5:1, lihat theme_test)
 
   static const hugeTemp = TextStyle(
     fontFamily: 'Poppins',
