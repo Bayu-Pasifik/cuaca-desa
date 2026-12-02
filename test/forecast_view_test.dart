@@ -66,7 +66,14 @@ void main() {
       ),
     );
     await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    // Animasi hitung: belum mencapai nilai akhir di awal.
+    final hero = find.byWidgetPredicate(
+      (w) => w is Text && w.style?.fontSize == 96 && w.data == '23°',
+    );
+    expect(hero, findsNothing);
     await tester.pump(const Duration(seconds: 2));
+    expect(hero, findsOneWidget);
     expect(find.text('Sukarasa'), findsOneWidget);
     expect(find.text('PRAKIRAAN 3 HARI'), findsOneWidget);
     await tester.scrollUntilVisible(

@@ -9,15 +9,15 @@ class BmkgApi {
             Dio(
               BaseOptions(
                 baseUrl: 'https://api.bmkg.go.id/publik',
-                connectTimeout: const Duration(seconds: 10),
-                receiveTimeout: const Duration(seconds: 15),
+                connectTimeout: const Duration(seconds: 6),
+                receiveTimeout: const Duration(seconds: 10),
                 responseType: ResponseType.plain,
                 validateStatus: (_) => true,
               ),
             );
 
   final Dio _dio;
-  static const int _maxRetry = 2;
+  static const int _maxRetry = 1;
 
   /// Ambil JSON mentah prakiraan untuk [adm4], dengan retry untuk
   /// kegagalan jaringan/server.

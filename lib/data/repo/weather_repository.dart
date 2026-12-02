@@ -20,6 +20,9 @@ class WeatherRepository {
   final Duration freshFor;
   final DateTime Function() _clock;
 
+  /// Batas waktu keseluruhan satu permintaan (termasuk retry).
+  static const requestDeadline = Duration(seconds: 15);
+
   /// Ambil prakiraan. Pakai cache jika masih segar kecuali [forceRefresh].
   /// Jika jaringan gagal dan ada cache lama, kembalikan cache (fromCache).
   Future<WeatherForecast> getForecast(
@@ -35,7 +38,11 @@ class WeatherRepository {
       }
     }
     try {
-      final body = await api.fetchForecastRaw(adm4);
+      // Batas total: DNS/koneksi bisa menggantung (mis. mode pesawat).
+      final body = await api.fetchForecastRaw(adm4).timeout(
+        requestDeadline,
+        onTimeout: () => throw const WeatherException(WeatherErrorType.timeout),
+      );
       final forecast = _parse(body, _clock());
       await cache.write(adm4, body, _clock());
       return forecast;

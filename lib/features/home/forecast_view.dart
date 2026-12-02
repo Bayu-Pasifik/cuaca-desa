@@ -12,6 +12,7 @@ import '../../ui/glass_card.dart';
 import '../../ui/text_styles.dart';
 import '../../ui/weather_theme.dart';
 import 'forecast_controller.dart';
+import 'skeleton_view.dart';
 
 // Alat uji: flutter run --dart-define=BG_KIND=thunder --dart-define=BG_PHASE=night
 // (kind: clear|cloudy|rain|thunder|fog, phase: morning|noon|evening|night).
@@ -41,13 +42,13 @@ class ForecastView extends ConsumerWidget {
       loading: () => const _Background(
         colors: [Color(0xFF0B1D3A), Color(0xFF2B3F73)],
         light: false,
-        child: Center(child: CircularProgressIndicator(color: Colors.white)),
+        child: SkeletonView(),
       ),
       error: (e, _) => _Background(
         colors: const [Color(0xFF1A2338), Color(0xFF394862)],
         light: false,
         child: _ErrorState(
-          message: e is WeatherException ? e.message : 'Gagal memuat cuaca.',
+          error: e,
           onRetry: () =>
               ref.read(forecastProvider(region.adm4).notifier).refresh(),
         ),
@@ -90,10 +91,42 @@ class _Background extends StatelessWidget {
 }
 
 class _ErrorState extends StatelessWidget {
-  const _ErrorState({required this.message, required this.onRetry});
+  const _ErrorState({required this.error, required this.onRetry});
 
-  final String message;
+  final Object error;
   final VoidCallback onRetry;
+
+  WeatherErrorType get _type => error is WeatherException
+      ? (error as WeatherException).type
+      : WeatherErrorType.unknown;
+
+  IconData get _icon {
+    switch (_type) {
+      case WeatherErrorType.offline:
+        return Icons.wifi_off;
+      case WeatherErrorType.timeout:
+        return Icons.hourglass_empty;
+      case WeatherErrorType.notFound:
+        return Icons.location_off;
+      case WeatherErrorType.empty:
+        return Icons.cloud_queue;
+      case WeatherErrorType.server:
+      case WeatherErrorType.unknown:
+        return Icons.cloud_off;
+    }
+  }
+
+  String get _hint {
+    switch (_type) {
+      case WeatherErrorType.offline:
+        return 'Sambungkan ke internet lalu coba lagi. Data terakhir akan '
+            'tampil otomatis jika sudah pernah dimuat.';
+      case WeatherErrorType.notFound:
+        return 'Coba pilih desa lain lewat tombol lokasi di kanan atas.';
+      default:
+        return 'Coba lagi sebentar lagi.';
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -103,10 +136,18 @@ class _ErrorState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.cloud_off, size: 64, color: Colors.white),
+            Icon(_icon, size: 64, color: Colors.white),
             const SizedBox(height: 16),
-            Text(message, textAlign: TextAlign.center, style: AppText.body),
-            const SizedBox(height: 16),
+            Text(
+              error is WeatherException
+                  ? (error as WeatherException).message
+                  : 'Gagal memuat cuaca.',
+              textAlign: TextAlign.center,
+              style: AppText.bodyMedium.copyWith(fontSize: 18),
+            ),
+            const SizedBox(height: 8),
+            Text(_hint, textAlign: TextAlign.center, style: AppText.secondary),
+            const SizedBox(height: 20),
             FilledButton(onPressed: onRetry, child: const Text('Coba lagi')),
           ],
         ),
@@ -273,9 +314,9 @@ class _Hero extends StatelessWidget {
             label: 'Suhu ${_deg(entry.temperature, fahrenheit)} '
                 '${fahrenheit ? 'Fahrenheit' : 'Celsius'}',
             child: ExcludeSemantics(
-              child: Text(
-                _deg(entry.temperature, fahrenheit),
-                style: AppText.hugeTemp,
+              child: _AnimatedTemp(
+                celsius: entry.temperature,
+                fahrenheit: fahrenheit,
               ),
             ),
           ),
@@ -710,6 +751,86 @@ class _BobbingIconState extends State<_BobbingIcon>
         offset: Offset(0, 5 * Curves.easeInOut.transform(_c.value) - 2.5),
         child: child,
       ),
+    );
+  }
+}
+
+/// Angka suhu besar dengan animasi hitung saat nilai berubah (ganti lokasi
+/// atau satuan). Saat pertama tampil, menghitung naik dari nilai sedikit
+/// lebih rendah.
+class _AnimatedTemp extends StatefulWidget {
+  const _AnimatedTemp({required this.celsius, required this.fahrenheit});
+
+  final double celsius;
+  final bool fahrenheit;
+
+  @override
+  State<_AnimatedTemp> createState() => _AnimatedTempState();
+}
+
+class _AnimatedTempState extends State<_AnimatedTemp>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 700),
+  );
+  late double _from;
+  late double _to;
+  bool _started = false;
+
+  double get _target =>
+      widget.fahrenheit ? widget.celsius * 9 / 5 + 32 : widget.celsius;
+
+  @override
+  void initState() {
+    super.initState();
+    _to = _target;
+    _from = _to - 10;
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_started) {
+      _started = true;
+      if (MediaQuery.disableAnimationsOf(context)) {
+        _c.value = 1;
+      } else {
+        _c.forward();
+      }
+    }
+  }
+
+  @override
+  void didUpdateWidget(_AnimatedTemp old) {
+    super.didUpdateWidget(old);
+    final next = _target;
+    if (next != _to) {
+      _from = _from + (_to - _from) * Curves.easeOutCubic.transform(_c.value);
+      _to = next;
+      if (MediaQuery.disableAnimationsOf(context)) {
+        _c.value = 1;
+      } else {
+        _c.forward(from: 0);
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _c,
+      builder: (context, _) {
+        final t = Curves.easeOutCubic.transform(_c.value);
+        final v = _from + (_to - _from) * t;
+        return Text('${v.round()}°', style: AppText.hugeTemp);
+      },
     );
   }
 }

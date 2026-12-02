@@ -20,6 +20,9 @@ Future<void> main() async {
   final settings = await HiveSettingsStore.open();
   runApp(
     ProviderScope(
+      // Riverpod 3 mengulang provider gagal otomatis dan menahan state di
+      // 'loading'. Pengulangan sudah ditangani repository, jadi matikan.
+      retry: (_, _) => null,
       overrides: [
         forecastCacheProvider.overrideWithValue(cache),
         favoritesStoreProvider.overrideWithValue(favorites),
