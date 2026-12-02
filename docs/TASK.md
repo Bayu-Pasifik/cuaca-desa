@@ -89,10 +89,10 @@ Centang `[x]` setelah selesai. Kerjakan berurutan per fase. Dokumen terkait: `PR
 
 ## Fase 8 — Rilis
 
-- [ ] `flutter analyze` dan `flutter test` bersih
-- [ ] Ukur ukuran APK, gunakan `--split-per-abi`
-- [ ] Buat keystore dan atur penandatanganan rilis (simpan keystore dengan aman, di luar repo)
-- [ ] `flutter build apk --release --split-per-abi`
+- [x] `flutter analyze` dan `flutter test` bersih
+- [x] Ukur ukuran APK, gunakan `--split-per-abi` (arm64 19,3 MB, armv7 17,2 MB, x86_64 20,6 MB)
+- [x] Buat keystore dan atur penandatanganan rilis (simpan keystore dengan aman, di luar repo) — keystore di `D:Codingmobilekeystoresaca-desa-release.jks`, build memakai env `CUACA_KEY_PROPERTIES`
+- [x] `flutter build apk --release --split-per-abi`
 - [ ] Pasang di HP nyata dan uji alur lengkap
 - [ ] (Opsional) siapkan Play Console, kebijakan privasi, dan tangkapan layar
 
