@@ -28,11 +28,11 @@ Centang `[x]` setelah selesai. Kerjakan berurutan per fase. Dokumen terkait: `PR
 
 ## Fase 2 — Pencarian lokasi
 
-- [ ] Siapkan data wilayah (nama desa/kelurahan → kode `adm4`) dari sumber yang lisensinya jelas
-- [ ] Layar pencarian dengan pencarian cepat (debounce)
-- [ ] Simpan lokasi favorit (maks. 5) dan lokasi utama
-- [ ] GPS: minta izin "saat dipakai", cari wilayah terdekat
-- [ ] Layar pertama kali: pilih lokasi
+- [x] Siapkan data wilayah (nama desa/kelurahan → kode `adm4`) dari sumber yang lisensinya jelas
+- [x] Layar pencarian dengan pencarian cepat (debounce)
+- [x] Simpan lokasi favorit (maks. 5) dan lokasi utama
+- [ ] GPS: minta izin "saat dipakai", cari wilayah terdekat — _izin & error teruji di emulator, pencocokan nama teruji unit test; posisi GPS emulator belum bisa diverifikasi, uji di HP nyata_
+- [x] Layar pertama kali: pilih lokasi
 
 **Selesai jika:** pengguna bisa mencari dan memilih desa, dan pilihan tersimpan setelah aplikasi ditutup.
 
