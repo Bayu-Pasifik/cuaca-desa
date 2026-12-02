@@ -17,12 +17,12 @@ Centang `[x]` setelah selesai. Kerjakan berurutan per fase. Dokumen terkait: `PR
 
 ## Fase 1 — Data BMKG
 
-- [ ] Panggil API prakiraan cuaca dengan satu kode `adm4` dan **simpan contoh respons asli** di `test/fixtures/`
-- [ ] Buat model data dari respons asli (jangan menebak nama bidang)
-- [ ] Buat `WeatherRepository` (ambil, parse, cache)
-- [ ] Penanganan error: timeout, tanpa internet, respons kosong, kode wilayah salah
-- [ ] Cache respons dengan waktu simpan; pakai cache jika masih segar (30–60 menit)
-- [ ] Unit test parsing memakai fixture
+- [x] Panggil API prakiraan cuaca dengan satu kode `adm4` dan **simpan contoh respons asli** di `test/fixtures/`
+- [x] Buat model data dari respons asli (jangan menebak nama bidang)
+- [x] Buat `WeatherRepository` (ambil, parse, cache)
+- [x] Penanganan error: timeout, tanpa internet, respons kosong, kode wilayah salah
+- [x] Cache respons dengan waktu simpan; pakai cache jika masih segar (30–60 menit)
+- [x] Unit test parsing memakai fixture
 
 **Selesai jika:** repository mengembalikan prakiraan untuk satu desa dan tes lulus.
 
