@@ -9,7 +9,7 @@ Centang `[x]` setelah selesai. Kerjakan berurutan per fase. Dokumen terkait: `PR
 - [x] `flutter create cuaca_desa --platforms=android` lalu atur nama paket (paket `id.cuacadesa.cuaca_desa`)
 - [x] Tambah dependensi: `flutter_riverpod`, `dio`, `hive` + `hive_flutter` (atau `isar`), `geolocator`, `intl`
 - [x] Daftarkan font (Poppins, Inter) di `assets/fonts` dan `pubspec.yaml`
-- [ ] Susun folder: `lib/core`, `lib/data`, `lib/features`, `lib/ui`
+- [x] Susun folder: `lib/core`, `lib/data`, `lib/features`, `lib/ui`
 - [ ] Atur `analysis_options.yaml` dan jalankan `flutter analyze` (harus bersih)
 - [ ] Pasang Dart/Flutter MCP (lihat `MCP.md`)
 
