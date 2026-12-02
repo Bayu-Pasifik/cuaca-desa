@@ -2,13 +2,28 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/settings.dart';
 import '../../core/weather_exception.dart';
 import '../../data/model/region.dart';
 import '../../data/model/weather_forecast.dart';
+import '../../ui/background/scene_painter.dart';
+import '../../ui/background/weather_background.dart';
 import '../../ui/glass_card.dart';
 import '../../ui/text_styles.dart';
 import '../../ui/weather_theme.dart';
 import 'forecast_controller.dart';
+
+// Alat uji: flutter run --dart-define=BG_KIND=thunder --dart-define=BG_PHASE=night
+// (kind: clear|cloudy|rain|thunder|fog, phase: morning|noon|evening|night).
+// Kosong di build normal.
+const String _bgKind = String.fromEnvironment('BG_KIND');
+const String _bgPhase = String.fromEnvironment('BG_PHASE');
+final WeatherKind? _debugKind = WeatherKind.values
+    .cast<WeatherKind?>()
+    .firstWhere((k) => k!.name == _bgKind, orElse: () => null);
+final DayPhase? _debugPhase = DayPhase.values
+    .cast<DayPhase?>()
+    .firstWhere((p) => p!.name == _bgPhase, orElse: () => null);
 
 const double _screenPadding = 16;
 const double _cardGap = 12;
@@ -108,10 +123,13 @@ class _Loaded extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Muat ulang tiap menit agar fase hari (pagi/siang/sore/malam) berganti.
+    ref.watch(minuteProvider);
+    final powerSave = ref.watch(settingsProvider).powerSave;
     final localNow = forecast.localNow();
     final current = forecast.current();
-    final phase = phaseOf(localNow.hour);
-    final kind = kindOf(current);
+    final phase = _debugPhase ?? phaseOf(localNow.hour);
+    final kind = _debugKind ?? kindOf(current);
     final night = phase == DayPhase.night;
     final today = _dateOnly(localNow);
     var todayEntries = [
@@ -122,9 +140,15 @@ class _Loaded extends ConsumerWidget {
     final high = todayEntries.map((e) => e.temperature).reduce(_max);
     final low = todayEntries.map((e) => e.temperature).reduce(_min);
 
-    return _Background(
-      colors: gradientFor(kind, phase),
-      light: isLightBackground(kind, phase),
+    return WeatherBackground(
+      powerSave: powerSave,
+      spec: SceneSpec(
+        kind: kind,
+        phase: phase,
+        cloudCover: current.cloudCover,
+        precipitation: current.precipitation,
+        hour: localNow.hour + localNow.minute / 60,
+      ),
       child: RefreshIndicator(
         color: const Color(0xFF4FD1C5),
         onRefresh: () async {
@@ -159,6 +183,7 @@ class _Loaded extends ConsumerWidget {
               night: night,
               high: high,
               low: low,
+              bob: powerSave,
             ),
             if (forecast.offline) ...[
               const SizedBox(height: _cardGap),
@@ -208,6 +233,7 @@ class _Hero extends StatelessWidget {
     required this.night,
     required this.high,
     required this.low,
+    required this.bob,
   });
 
   final ForecastEntry entry;
@@ -215,17 +241,23 @@ class _Hero extends StatelessWidget {
   final double high;
   final double low;
 
+  /// Mode hemat daya: satu ikon kecil bergerak pelan sebagai ganti latar.
+  final bool bob;
+
   @override
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 16),
       child: Column(
         children: [
-          Icon(
-            iconFor(entry, night: night),
-            size: 96,
-            color: Colors.white,
-            semanticLabel: semanticLabel(entry),
+          _BobbingIcon(
+            enabled: bob,
+            child: Icon(
+              iconFor(entry, night: night),
+              size: 96,
+              color: Colors.white,
+              semanticLabel: semanticLabel(entry),
+            ),
           ),
           const SizedBox(height: 8),
           Semantics(
@@ -592,6 +624,71 @@ class _Footer extends StatelessWidget {
           style: AppText.numberSecondary,
         ),
       ],
+    );
+  }
+}
+
+/// Pembaruan tiap menit untuk mengganti fase hari.
+final minuteProvider = StreamProvider<DateTime>(
+  (ref) => Stream.periodic(const Duration(minutes: 1), (_) => DateTime.now()),
+);
+
+class _BobbingIcon extends StatefulWidget {
+  const _BobbingIcon({required this.enabled, required this.child});
+
+  final bool enabled;
+  final Widget child;
+
+  @override
+  State<_BobbingIcon> createState() => _BobbingIconState();
+}
+
+class _BobbingIconState extends State<_BobbingIcon>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2600),
+  );
+
+  bool get _run =>
+      widget.enabled && !MediaQuery.disableAnimationsOf(context);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _sync();
+  }
+
+  @override
+  void didUpdateWidget(_BobbingIcon old) {
+    super.didUpdateWidget(old);
+    _sync();
+  }
+
+  void _sync() {
+    if (_run) {
+      if (!_c.isAnimating) _c.repeat(reverse: true);
+    } else {
+      _c.stop();
+      _c.value = 0;
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _c,
+      child: widget.child,
+      builder: (context, child) => Transform.translate(
+        offset: Offset(0, 5 * Curves.easeInOut.transform(_c.value) - 2.5),
+        child: child,
+      ),
     );
   }
 }

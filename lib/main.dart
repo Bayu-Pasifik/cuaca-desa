@@ -4,6 +4,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'core/providers.dart';
+import 'core/settings.dart';
 import 'data/repo/favorites_store.dart';
 import 'data/repo/forecast_cache.dart';
 import 'features/home/home_page.dart';
@@ -16,11 +17,13 @@ Future<void> main() async {
   await Hive.initFlutter();
   final cache = await HiveForecastCache.open();
   final favorites = await HiveFavoritesStore.open();
+  final settings = await HiveSettingsStore.open();
   runApp(
     ProviderScope(
       overrides: [
         forecastCacheProvider.overrideWithValue(cache),
         favoritesStoreProvider.overrideWithValue(favorites),
+        settingsStoreProvider.overrideWithValue(settings),
       ],
       child: const CuacaDesaApp(),
     ),

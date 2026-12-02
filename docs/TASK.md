@@ -51,12 +51,12 @@ Centang `[x]` setelah selesai. Kerjakan berurutan per fase. Dokumen terkait: `PR
 
 ## Fase 4 — Latar animatif
 
-- [ ] Peta kondisi BMKG → jenis latar (cerah, berawan, hujan, petir, kabut)
-- [ ] Gradien per kondisi dan waktu (4 fase hari) dengan cross-fade
-- [ ] Animasi: matahari, awan (parallax), hujan, petir, bintang, kabut
-- [ ] `RepaintBoundary` dan satu `AnimationController` bersama
-- [ ] Mode hemat daya (latar statis) dan hormati pengaturan "kurangi animasi"
-- [ ] Ukur FPS di HP nyata (target ≥ 55)
+- [x] Peta kondisi BMKG → jenis latar (cerah, berawan, hujan, petir, kabut)
+- [x] Gradien per kondisi dan waktu (4 fase hari) dengan cross-fade
+- [x] Animasi: matahari, awan (parallax), hujan, petir, bintang, kabut
+- [x] `RepaintBoundary` dan satu `AnimationController` bersama
+- [x] Mode hemat daya (latar statis) dan hormati pengaturan "kurangi animasi"
+- [ ] Ukur FPS di HP nyata (target ≥ 55) — _belum: gfxinfo kosong di emulator; ukur di HP nyata (bisa dengan `flutter run --profile` + DevTools)_
 
 **Selesai jika:** semua kondisi punya latar yang jelas dan animasi lancar.
 

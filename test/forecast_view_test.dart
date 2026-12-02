@@ -1,6 +1,10 @@
 import 'dart:io';
 
 import 'package:cuaca_desa/core/providers.dart';
+import 'package:cuaca_desa/core/settings.dart';
+import 'package:cuaca_desa/ui/background/scene_painter.dart';
+import 'package:cuaca_desa/ui/background/weather_background.dart';
+import 'package:cuaca_desa/ui/weather_theme.dart';
 import 'package:cuaca_desa/data/api/bmkg_api.dart';
 import 'package:cuaca_desa/data/model/region.dart';
 import 'package:cuaca_desa/data/repo/forecast_cache.dart';
@@ -23,6 +27,15 @@ class _Cache implements ForecastCache {
   Future<void> write(String adm4, String body, DateTime savedAt) async {}
 }
 
+class _Settings implements SettingsStore {
+  _Settings(this.value);
+  AppSettings value;
+  @override
+  AppSettings load() => value;
+  @override
+  Future<void> save(AppSettings s) async => value = s;
+}
+
 void main() {
   testWidgets('ForecastView menampilkan data', (tester) async {
     await initializeDateFormatting('id_ID');
@@ -34,6 +47,8 @@ void main() {
         overrides: [
           bmkgApiProvider.overrideWithValue(_Api()),
           forecastCacheProvider.overrideWithValue(_Cache()),
+          settingsStoreProvider
+              .overrideWithValue(_Settings(const AppSettings(powerSave: true))),
         ],
         child: const MaterialApp(
           home: Scaffold(
@@ -50,7 +65,8 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 2));
     expect(find.text('Sukarasa'), findsOneWidget);
     expect(find.text('PRAKIRAAN 3 HARI'), findsOneWidget);
     await tester.scrollUntilVisible(
@@ -59,5 +75,60 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('Sumber data: BMKG'), findsOneWidget);
+  });
+
+  testWidgets('semua kondisi dan fase tergambar tanpa error', (tester) async {
+    for (final kind in WeatherKind.values) {
+      for (final phase in DayPhase.values) {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: SizedBox(
+              width: 400,
+              height: 800,
+              child: WeatherBackground(
+                powerSave: false,
+                spec: SceneSpec(
+                  kind: kind,
+                  phase: phase,
+                  cloudCover: 80,
+                  precipitation: 3,
+                  hour: 13.5,
+                ),
+                child: const SizedBox.expand(),
+              ),
+            ),
+          ),
+        );
+        // Beberapa detik gerak, termasuk jendela kilatan petir.
+        for (var i = 0; i < 12; i++) {
+          await tester.pump(const Duration(milliseconds: 700));
+        }
+        expect(tester.takeException(), isNull, reason: '${kind.name}/${phase.name}');
+      }
+    }
+  });
+
+  testWidgets('mode hemat daya tidak memasang adegan animasi', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: WeatherBackground(
+          powerSave: true,
+          spec: SceneSpec(
+            kind: WeatherKind.rain,
+            phase: DayPhase.night,
+            cloudCover: 90,
+            precipitation: 5,
+            hour: 22,
+          ),
+          child: SizedBox.expand(),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(seconds: 2));
+    expect(find.byType(RepaintBoundary), findsWidgets);
+    final painters = tester
+        .widgetList<CustomPaint>(find.byType(CustomPaint))
+        .where((c) => c.painter is ScenePainter);
+    expect(painters, isEmpty);
   });
 }
