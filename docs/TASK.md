@@ -11,7 +11,7 @@ Centang `[x]` setelah selesai. Kerjakan berurutan per fase. Dokumen terkait: `PR
 - [x] Daftarkan font (Poppins, Inter) di `assets/fonts` dan `pubspec.yaml`
 - [x] Susun folder: `lib/core`, `lib/data`, `lib/features`, `lib/ui`
 - [x] Atur `analysis_options.yaml` dan jalankan `flutter analyze` (harus bersih)
-- [ ] Pasang Dart/Flutter MCP (lihat `MCP.md`)
+- [x] Pasang Dart/Flutter MCP (lihat `MCP.md`)
 
 **Selesai jika:** aplikasi kosong berjalan di emulator/HP tanpa error.
 
