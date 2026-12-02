@@ -142,6 +142,7 @@ class WeatherForecast {
     required this.days,
     required this.fetchedAt,
     this.fromCache = false,
+    this.offline = false,
   });
 
   /// Parse badan respons BMKG. Lempar [FormatException] bila bentuknya salah.
@@ -187,6 +188,21 @@ class WeatherForecast {
   final List<List<ForecastEntry>> days;
   final DateTime fetchedAt;
   final bool fromCache;
+
+  /// Pembaruan gagal karena jaringan; yang tampil adalah cache lama.
+  final bool offline;
+
+  WeatherForecast copyWith({bool? offline}) => WeatherForecast(
+        location: location,
+        days: days,
+        fetchedAt: fetchedAt,
+        fromCache: fromCache,
+        offline: offline ?? this.offline,
+      );
+
+  /// Waktu setempat sekarang di lokasi ini (jam dinding).
+  DateTime localNow([DateTime? now]) =>
+      (now ?? DateTime.now()).toUtc().add(location.utcOffset);
 
   List<ForecastEntry> get entries => [for (final d in days) ...d];
 

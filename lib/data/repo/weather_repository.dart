@@ -42,7 +42,7 @@ class WeatherRepository {
     } on WeatherException catch (e) {
       if (e.type != WeatherErrorType.notFound && cached != null) {
         final stale = _tryParse(cached);
-        if (stale != null) return stale;
+        if (stale != null) return stale.copyWith(offline: true);
       }
       rethrow;
     }

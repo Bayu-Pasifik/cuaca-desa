@@ -1,103 +1,135 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/providers.dart';
-import '../../data/model/region.dart';
-import '../../data/model/weather_forecast.dart';
-import '../../data/repo/favorites_store.dart';
 import '../search/favorites_controller.dart';
 import '../search/search_page.dart';
+import 'forecast_view.dart';
+import 'location_sheet.dart';
 
-final forecastProvider = FutureProvider.family<WeatherForecast, String>(
-  (ref, adm4) => ref.watch(weatherRepositoryProvider).getForecast(adm4),
-);
-
-/// Sementara: ringkasan + daftar lokasi. Diganti layar utama penuh di Fase 3.
-class HomePage extends ConsumerWidget {
+/// Layar utama: geser horizontal untuk berpindah antar lokasi tersimpan.
+class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final fav = ref.watch(favoritesProvider);
-    final primary = fav.primary;
+  ConsumerState<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends ConsumerState<HomePage> {
+  late final PageController _pages;
+  int _index = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    final fav = ref.read(favoritesProvider);
+    final start = fav.favorites.indexOf(fav.primary!);
+    _index = start < 0 ? 0 : start;
+    _pages = PageController(initialPage: _index);
+  }
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
+
+  void _openSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (_) => LocationSheet(
+        onAdd: () {
+          Navigator.of(context).pop();
+          Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const SearchPage()),
+          );
+        },
+        onSelect: (i) {
+          Navigator.of(context).pop();
+          _pages.animateToPage(
+            i,
+            duration: const Duration(milliseconds: 300),
+            curve: Curves.easeOutCubic,
+          );
+        },
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final favorites = ref.watch(favoritesProvider).favorites;
+    ref.listen(favoritesProvider, (prev, next) {
+      final before = prev?.favorites.length ?? 0;
+      if (next.favorites.length > before && _pages.hasClients) {
+        // Lokasi baru ditambah: langsung tampilkan.
+        _pages.animateToPage(
+          next.favorites.length - 1,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOutCubic,
+        );
+      }
+    });
+
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Cuaca Desa'),
-        actions: [
-          IconButton(
-            tooltip: 'Tambah lokasi',
-            icon: const Icon(Icons.add_location_alt_outlined),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const SearchPage()),
+      extendBodyBehindAppBar: true,
+      backgroundColor: const Color(0xFF0B1D3A),
+      body: Stack(
+        children: [
+          PageView.builder(
+            controller: _pages,
+            itemCount: favorites.length,
+            onPageChanged: (i) {
+              setState(() => _index = i);
+              HapticFeedback.selectionClick();
+            },
+            itemBuilder: (context, i) => ForecastView(
+              key: ValueKey(favorites[i].adm4),
+              region: favorites[i],
+            ),
+          ),
+          SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: SizedBox(
+                height: 48,
+                child: Row(
+                  children: [
+                    const SizedBox(width: 48),
+                    Expanded(
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          for (var i = 0; i < favorites.length; i++)
+                            AnimatedContainer(
+                              duration: const Duration(milliseconds: 200),
+                              margin: const EdgeInsets.symmetric(horizontal: 3),
+                              width: i == _index ? 18 : 6,
+                              height: 6,
+                              decoration: BoxDecoration(
+                                color: i == _index
+                                    ? Colors.white
+                                    : const Color(0x80FFFFFF),
+                                borderRadius: BorderRadius.circular(3),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Ganti lokasi',
+                      color: Colors.white,
+                      icon: const Icon(Icons.place_outlined),
+                      onPressed: _openSheet,
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
         ],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          if (primary != null) _Summary(region: primary),
-          const SizedBox(height: 16),
-          Text('Lokasi tersimpan (${fav.favorites.length}/$maxFavorites)',
-              style: Theme.of(context).textTheme.titleMedium),
-          for (final r in fav.favorites) _FavoriteTile(region: r, data: fav),
-        ],
-      ),
-    );
-  }
-}
-
-class _Summary extends ConsumerWidget {
-  const _Summary({required this.region});
-
-  final Region region;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(forecastProvider(region.adm4));
-    return state.when(
-      loading: () => const Padding(
-        padding: EdgeInsets.all(24),
-        child: Center(child: CircularProgressIndicator()),
-      ),
-      error: (e, _) => Text('$e'),
-      data: (f) {
-        final c = f.current();
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(region.name, style: const TextStyle(fontSize: 24)),
-            Text(region.subtitle),
-            const SizedBox(height: 8),
-            Text('${c.temperature.round()}° ${c.description}',
-                style: const TextStyle(fontSize: 32)),
-          ],
-        );
-      },
-    );
-  }
-}
-
-class _FavoriteTile extends ConsumerWidget {
-  const _FavoriteTile({required this.region, required this.data});
-
-  final Region region;
-  final FavoritesData data;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final isPrimary = data.primary == region;
-    final ctrl = ref.read(favoritesProvider.notifier);
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: Icon(isPrimary ? Icons.star : Icons.star_border),
-      title: Text(region.name),
-      subtitle: Text(region.subtitle),
-      onTap: () => ctrl.setPrimary(region),
-      trailing: IconButton(
-        tooltip: 'Hapus ${region.name}',
-        icon: const Icon(Icons.delete_outline),
-        onPressed: () => ctrl.remove(region),
       ),
     );
   }

@@ -38,14 +38,14 @@ Centang `[x]` setelah selesai. Kerjakan berurutan per fase. Dokumen terkait: `PR
 
 ## Fase 3 — Layar utama
 
-- [ ] Hero: suhu, kondisi, tinggi/rendah, ikon
-- [ ] Kartu per 3 jam (horizontal)
-- [ ] Kartu 3 hari
-- [ ] Kartu detail (kelembapan, angin, jarak pandang, awan)
-- [ ] Tarik untuk menyegarkan
-- [ ] Status offline + "diperbarui pukul …"
-- [ ] Footer atribusi BMKG
-- [ ] Terapkan tipografi dan kartu kaca dari `STYLE.md`
+- [x] Hero: suhu, kondisi, tinggi/rendah, ikon
+- [x] Kartu per 3 jam (horizontal)
+- [x] Kartu 3 hari
+- [x] Kartu detail (kelembapan, angin, jarak pandang, awan)
+- [x] Tarik untuk menyegarkan
+- [x] Status offline + "diperbarui pukul …"
+- [x] Footer atribusi BMKG
+- [x] Terapkan tipografi dan kartu kaca dari `STYLE.md`
 
 **Selesai jika:** semua data tampil benar dan sesuai respons BMKG.
 
