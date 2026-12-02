@@ -62,7 +62,7 @@ Centang `[x]` setelah selesai. Kerjakan berurutan per fase. Dokumen terkait: `PR
 
 ## Fase 5 — Pengaturan dan polesan
 
-- [ ] Layar pengaturan: satuan suhu, hemat daya, tentang/atribusi
+- [x] Layar pengaturan: satuan suhu, hemat daya, tentang/atribusi
 - [ ] Layar kosong, loading (skeleton), dan error yang ramah
 - [ ] Transisi halaman dan animasi angka suhu
 - [ ] Ikon aplikasi dan splash screen

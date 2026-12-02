@@ -125,7 +125,9 @@ class _Loaded extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // Muat ulang tiap menit agar fase hari (pagi/siang/sore/malam) berganti.
     ref.watch(minuteProvider);
-    final powerSave = ref.watch(settingsProvider).powerSave;
+    final settings = ref.watch(settingsProvider);
+    final powerSave = settings.powerSave;
+    final f = settings.fahrenheit;
     final localNow = forecast.localNow();
     final current = forecast.current();
     final phase = _debugPhase ?? phaseOf(localNow.hour);
@@ -184,15 +186,16 @@ class _Loaded extends ConsumerWidget {
               high: high,
               low: low,
               bob: powerSave,
+              fahrenheit: f,
             ),
             if (forecast.offline) ...[
               const SizedBox(height: _cardGap),
               _OfflineBanner(forecast: forecast),
             ],
             const SizedBox(height: 24),
-            _HourlyCard(forecast: forecast),
+            _HourlyCard(forecast: forecast, fahrenheit: f),
             const SizedBox(height: _cardGap),
-            _DailyCard(forecast: forecast, today: today),
+            _DailyCard(forecast: forecast, today: today, fahrenheit: f),
             const SizedBox(height: _cardGap),
             _DetailGrid(entry: current),
             const SizedBox(height: 24),
@@ -207,7 +210,11 @@ class _Loaded extends ConsumerWidget {
 DateTime _dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
 double _max(double a, double b) => a > b ? a : b;
 double _min(double a, double b) => a < b ? a : b;
-String _deg(double t) => '${t.round()}°';
+/// Suhu dalam satuan pilihan; data BMKG selalu °C.
+String _deg(double celsius, bool fahrenheit) {
+  final v = fahrenheit ? celsius * 9 / 5 + 32 : celsius;
+  return '${v.round()}°';
+}
 
 class _Header extends StatelessWidget {
   const _Header({required this.region});
@@ -234,6 +241,7 @@ class _Hero extends StatelessWidget {
     required this.high,
     required this.low,
     required this.bob,
+    required this.fahrenheit,
   });
 
   final ForecastEntry entry;
@@ -243,6 +251,7 @@ class _Hero extends StatelessWidget {
 
   /// Mode hemat daya: satu ikon kecil bergerak pelan sebagai ganti latar.
   final bool bob;
+  final bool fahrenheit;
 
   @override
   Widget build(BuildContext context) {
@@ -261,9 +270,13 @@ class _Hero extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Semantics(
-            label: 'Suhu ${entry.temperature.round()} derajat Celsius',
+            label: 'Suhu ${_deg(entry.temperature, fahrenheit)} '
+                '${fahrenheit ? 'Fahrenheit' : 'Celsius'}',
             child: ExcludeSemantics(
-              child: Text(_deg(entry.temperature), style: AppText.hugeTemp),
+              child: Text(
+                _deg(entry.temperature, fahrenheit),
+                style: AppText.hugeTemp,
+              ),
             ),
           ),
           const SizedBox(height: 4),
@@ -273,7 +286,8 @@ class _Hero extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            'Tertinggi ${_deg(high)}  ·  Terendah ${_deg(low)}',
+            'Tertinggi ${_deg(high, fahrenheit)}  ·  '
+            'Terendah ${_deg(low, fahrenheit)}',
             style: AppText.secondary,
           ),
         ],
@@ -337,9 +351,10 @@ class _SectionTitle extends StatelessWidget {
 }
 
 class _HourlyCard extends StatelessWidget {
-  const _HourlyCard({required this.forecast});
+  const _HourlyCard({required this.forecast, required this.fahrenheit});
 
   final WeatherForecast forecast;
+  final bool fahrenheit;
 
   @override
   Widget build(BuildContext context) {
@@ -378,7 +393,7 @@ class _HourlyCard extends StatelessWidget {
                         semanticLabel: semanticLabel(e),
                       ),
                       const SizedBox(height: 8),
-                      Text(_deg(e.temperature), style: AppText.number),
+                      Text(_deg(e.temperature, fahrenheit), style: AppText.number),
                       const SizedBox(height: 2),
                       Text(
                         e.precipitation > 0
@@ -444,10 +459,15 @@ class _DayRow {
 }
 
 class _DailyCard extends StatelessWidget {
-  const _DailyCard({required this.forecast, required this.today});
+  const _DailyCard({
+    required this.forecast,
+    required this.today,
+    required this.fahrenheit,
+  });
 
   final WeatherForecast forecast;
   final DateTime today;
+  final bool fahrenheit;
 
   String _label(DateTime d) {
     final diff = d.difference(today).inDays;
@@ -497,7 +517,8 @@ class _DailyCard extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    '${_deg(rows[i].low)} / ${_deg(rows[i].high)}',
+                    '${_deg(rows[i].low, fahrenheit)} / '
+                    '${_deg(rows[i].high, fahrenheit)}',
                     style: AppText.number,
                   ),
                 ],

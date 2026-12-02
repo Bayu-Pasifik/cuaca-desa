@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../search/favorites_controller.dart';
 import '../search/search_page.dart';
+import '../../ui/app_route.dart';
+import '../settings/settings_page.dart';
 import 'forecast_view.dart';
 import 'location_sheet.dart';
 
@@ -43,7 +45,7 @@ class _HomePageState extends ConsumerState<HomePage> {
         onAdd: () {
           Navigator.of(context).pop();
           Navigator.of(context).push(
-            MaterialPageRoute<void>(builder: (_) => const SearchPage()),
+            AppPageRoute<void>(builder: (_) => const SearchPage()),
           );
         },
         onSelect: (i) {
@@ -97,7 +99,16 @@ class _HomePageState extends ConsumerState<HomePage> {
                 height: 48,
                 child: Row(
                   children: [
-                    const SizedBox(width: 48),
+                    IconButton(
+                      tooltip: 'Pengaturan',
+                      color: Colors.white,
+                      icon: const Icon(Icons.settings_outlined),
+                      onPressed: () => Navigator.of(context).push(
+                        AppPageRoute<void>(
+                          builder: (_) => const SettingsPage(),
+                        ),
+                      ),
+                    ),
                     Expanded(
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,

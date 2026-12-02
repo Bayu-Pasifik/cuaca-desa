@@ -42,6 +42,7 @@ dependencies:
   geolocator: ^14.1.2
   intl: ^0.20.3
   geocoding: ^5.0.1
+  package_info_plus: ^10.2.2
 
 dev_dependencies:
   flutter_test:

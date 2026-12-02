@@ -38,8 +38,17 @@ class CuacaDesaApp extends StatelessWidget {
     return MaterialApp(
       title: 'Cuaca Desa',
       debugShowCheckedModeBanner: false,
+      // Halaman pengaturan dan dialog mengikuti tema sistem (STYLE.md 9).
+      themeMode: ThemeMode.system,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF4FD1C5)),
+        fontFamily: 'Inter',
+      ),
+      darkTheme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF4FD1C5),
+          brightness: Brightness.dark,
+        ),
         fontFamily: 'Inter',
       ),
       home: const _Root(),
